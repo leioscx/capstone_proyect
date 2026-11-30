@@ -6,6 +6,7 @@ Entrena con historial de interacciones, guarda/carga con Joblib.
 
 import os
 import logging
+import threading
 from datetime import datetime
 
 import numpy as np
@@ -18,8 +19,10 @@ from services.preprocessing import prepare_training_data, build_feature_vector
 
 logger = logging.getLogger(__name__)
 
-# Ruta por defecto del modelo serializado
+# Ruta por defecto del modelo serializado y caché en memoria thread-safe
 _model_path = None
+_model_lock = threading.Lock()
+_model_cache: dict = {'path': None, 'mtime': None, 'data': None}
 
 
 def set_model_path(path: str):
@@ -127,11 +130,21 @@ def train_model(db_path: str | None = None) -> dict:
 # ---------------------------------------------------------------------------
 
 def load_model() -> dict | None:
-    """Carga el modelo desde disco. Devuelve None si no existe."""
+    """Carga el modelo desde disco usando caché thread-safe en memoria."""
     path = get_model_path()
-    if os.path.exists(path):
-        return joblib.load(path)
-    return None
+    if not os.path.exists(path):
+        with _model_lock:
+            _model_cache.update({'path': None, 'mtime': None, 'data': None})
+        return None
+
+    mtime = os.path.getmtime(path)
+    with _model_lock:
+        if _model_cache['path'] == path and _model_cache['mtime'] == mtime and _model_cache['data'] is not None:
+            return _model_cache['data']
+
+        data = joblib.load(path)
+        _model_cache.update({'path': path, 'mtime': mtime, 'data': data})
+        return data
 
 
 def get_model_status() -> dict:
@@ -159,18 +172,28 @@ def predict_pertinence(nivel_logro: str, ritmo: str,
     Devuelve probabilidad entre 0.0 y 1.0.
     Si el modelo no está entrenado, devuelve 0.5 (neutro).
     """
+    return predict_pertinence_batch([(nivel_logro, ritmo, formato, dificultad)])[0]
+
+
+def predict_pertinence_batch(items: list[tuple[str, str, str, str]]) -> list[float]:
+    """
+    Predice en lote las probabilidades de pertinencia para una lista de
+    tuplas (nivel_logro, ritmo, formato, dificultad).
+    """
+    if not items:
+        return []
+
     model_data = load_model()
     if model_data is None:
-        return 0.5
+        return [0.5] * len(items)
 
     clf = model_data['model']
-    features = np.array([build_feature_vector(nivel_logro, ritmo, formato, dificultad)])
+    features = np.array([build_feature_vector(*item) for item in items])
 
     try:
-        proba = clf.predict_proba(features)[0]
-        # Índice de la clase 1 (pertinente)
-        if len(proba) == 2:
-            return float(proba[1])
-        return float(proba[0])
+        probas = clf.predict_proba(features)
+        if probas.shape[1] == 2:
+            return [float(p[1]) for p in probas]
+        return [float(p[0]) for p in probas]
     except Exception:
-        return 0.5
+        return [0.5] * len(items)

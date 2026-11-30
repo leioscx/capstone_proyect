@@ -120,6 +120,19 @@ pytest tests/ -v
 | PU07 | Reordenamiento dinámico tras valoraciones (1-5 ⭐)       |
 | PU08 | Registro histórico de recomendaciones y asignaciones     |
 
+### Pruebas de rendimiento (50 usuarios simultáneos)
+
+```bash
+pytest tests/test_performance.py -v -s
+```
+
+| ID   | Descripción                                                           |
+|------|-----------------------------------------------------------------------|
+| PR01 | 50 inicios de sesión y carga de `/estudiante/inicio` simultáneos      |
+| PR02 | 50 solicitudes HTTP simultáneas a recomendaciones y progreso          |
+| PR03 | 50 escrituras concurrentes en SQLite (valoración 1-5 ⭐ + completado) |
+| PR04 | Benchmark de throughput del motor híbrido con 50 hilos simultáneos    |
+
 ---
 
 ## 📋 Funcionalidades

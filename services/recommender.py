@@ -12,7 +12,7 @@ from models.database import (
     tiene_historial, existe_recomendacion, get_resource_ratings_by_profile,
 )
 from services.preprocessing import NIVEL_DIFICULTAD_RECOMENDADA, encode_nivel_logro
-from services.ml_model import predict_pertinence, load_model
+from services.ml_model import predict_pertinence, predict_pertinence_batch, load_model
 
 
 # ---------------------------------------------------------------------------
@@ -93,19 +93,23 @@ def get_ml_recommendations(db, estudiante_id: int,
 
     # Partir del filtrado por contenido
     candidatos = get_content_filtered_resources(db, estudiante_id, area)
+    if not candidatos:
+        return []
+
+    batch_inputs = [
+        (
+            cand['nivel_logro_estudiante'],
+            ritmo,
+            cand['recurso']['formato'],
+            cand['recurso']['nivel_dificultad'],
+        )
+        for cand in candidatos
+    ]
+    probs = predict_pertinence_batch(batch_inputs)
 
     scored = []
-    for cand in candidatos:
+    for cand, prob in zip(candidatos, probs):
         recurso = cand['recurso']
-        nivel = cand['nivel_logro_estudiante']
-
-        # Predicción ML
-        prob = predict_pertinence(
-            nivel_logro=nivel,
-            ritmo=ritmo,
-            formato=recurso['formato'],
-            dificultad=recurso['nivel_dificultad'],
-        )
         combined = _apply_profile_rating_boost(prob, recurso['id'], ratings_map)
 
         scored.append({
