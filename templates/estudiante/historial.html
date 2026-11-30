@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Mi Historial{% endblock %}
+
+{% block content %}
+<div class="welcome-section">
+    <h2><i class="bi bi-journal-check"></i> Mi Historial – {{ estudiante.codigo }}</h2>
+    <p class="mb-0">Aquí puedes revisar todos los recursos que ya completaste. ¡Puedes volver a repasar cuando quieras! 📚</p>
+</div>
+
+{% if completados %}
+<div class="row g-3">
+    {% for r in completados %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h6 class="card-title fw-bold">{{ r.titulo }}</h6>
+                <p class="text-muted small mb-1">
+                    {{ r.area_curricular }} &bull; {{ r.competencia }}
+                </p>
+                <p class="small mb-2">
+                    {% if r.formato == 'video' %}
+                        <span class="badge format-video">📹 video</span>
+                    {% elif r.formato == 'juego interactivo' %}
+                        <span class="badge format-juego">🎮 juego</span>
+                    {% elif r.formato == 'ficha' %}
+                        <span class="badge format-ficha">📄 ficha</span>
+                    {% else %}
+                        <span class="badge format-lectura">📖 lectura</span>
+                    {% endif %}
+                    <span class="badge bg-secondary">{{ r.nivel_dificultad }}</span>
+                </p>
+
+                {% if r.fecha_completado %}
+                <p class="small text-success mb-2">
+                    <i class="bi bi-check-circle"></i> Completado el {{ r.fecha_completado[:10] }}
+                </p>
+                {% endif %}
+
+                {% if r.valoracion_estudiante %}
+                <p class="mb-2">
+                    Mi calificación:
+                    <span class="text-warning">{{ '⭐' * r.valoracion_estudiante }}</span>
+                </p>
+                {% endif %}
+
+                <a href="{{ r.url }}" target="_blank" class="btn btn-sm btn-open-resource w-100">
+                    <i class="bi bi-arrow-repeat"></i> Repasar recurso
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+    <i class="bi bi-journal display-3"></i>
+    <p class="mt-2">Aún no has completado ningún recurso. ¡Empieza con los que tu docente te asignó!</p>
+    <a href="{{ url_for('estudiante.inicio') }}" class="btn btn-primary">
+        <i class="bi bi-house"></i> Ir al inicio
+    </a>
+</div>
+{% endif %}
+{% endblock %}

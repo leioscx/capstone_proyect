@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Mi Progreso{% endblock %}
+
+{% block content %}
+<div class="welcome-section">
+    <h2><i class="bi bi-graph-up"></i> Mi Progreso – {{ estudiante.codigo }}</h2>
+    <p class="mb-0">Aquí puedes ver cuánto has avanzado en cada área curricular. ¡Sigue adelante! 💪</p>
+</div>
+
+<!-- Nivel de logro actual -->
+<div class="card p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-award"></i> Mi nivel de logro actual</h5>
+    <div class="row g-3">
+        {% for area in areas %}
+        <div class="col-md-4 col-lg-2">
+            <div class="card text-center p-3 h-100">
+                <small class="text-muted mb-2">{{ area }}</small>
+                {% set nivel = desempeno.get(area, '-') %}
+                {% if nivel == 'AD' %}
+                    <span class="badge badge-ad fs-5 py-2">AD</span>
+                    <small class="mt-1 text-success">Logro destacado</small>
+                {% elif nivel == 'A' %}
+                    <span class="badge badge-a fs-5 py-2">A</span>
+                    <small class="mt-1 text-primary">Logro esperado</small>
+                {% elif nivel == 'B' %}
+                    <span class="badge badge-b fs-5 py-2">B</span>
+                    <small class="mt-1" style="color:#92400e">En proceso</small>
+                {% elif nivel == 'C' %}
+                    <span class="badge badge-c fs-5 py-2">C</span>
+                    <small class="mt-1 text-danger">En inicio</small>
+                {% else %}
+                    <span class="badge bg-light text-muted fs-5 py-2">-</span>
+                    <small class="mt-1 text-muted">Sin datos</small>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Barras de avance -->
+<div class="card p-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart"></i> Recursos completados por área</h5>
+
+    {% if progreso %}
+    {% for item in progreso %}
+    <div class="mb-3">
+        <div class="d-flex justify-content-between mb-1">
+            <span class="fw-bold">{{ item.area }}</span>
+            <span class="text-muted">{{ item.completados }}/{{ item.total }} recursos</span>
+        </div>
+        <div class="progress">
+            {% set color = 'bg-success' if item.porcentaje >= 75 else ('bg-primary' if item.porcentaje >= 50 else ('bg-warning' if item.porcentaje >= 25 else 'bg-danger')) %}
+            <div class="progress-bar {{ color }}"
+                 role="progressbar"
+                 style="width: {{ item.porcentaje }}%">
+                {{ item.porcentaje }}%
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="text-center text-muted py-4">
+        <i class="bi bi-emoji-smile display-4"></i>
+        <p class="mt-2">Aún no tienes recursos asignados. ¡Pronto tu docente te asignará actividades!</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

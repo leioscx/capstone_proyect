@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Inicio{% endblock %}
+
+{% block content %}
+<!-- Bienvenida -->
+<div class="welcome-section">
+    <h2><i class="bi bi-emoji-smile"></i> ¡Hola, {{ estudiante.codigo }}!</h2>
+    <p class="mb-0">Bienvenido(a) a tu espacio de aprendizaje. Aquí encontrarás recursos educativos seleccionados especialmente para ti. 🚀</p>
+</div>
+
+<!-- Filtro por área -->
+<div class="card p-3 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-8">
+            <label class="form-label"><i class="bi bi-funnel"></i> Filtrar por área curricular</label>
+            <select name="area" class="form-select">
+                <option value="">Todas las áreas</option>
+                {% for a in areas %}
+                <option value="{{ a }}" {{ 'selected' if selected_area == a }}>{{ a }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-search"></i> Buscar
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Recursos asignados por el docente -->
+<h4 class="mb-3"><i class="bi bi-bookmark-star text-primary"></i> Asignados por tu docente</h4>
+
+{% if asignados %}
+<div class="row g-3 mb-4">
+    {% for r in asignados %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <h6 class="card-title fw-bold">{{ r.titulo }}</h6>
+                <p class="text-muted small mb-1">
+                    {{ r.area_curricular }} &bull; {{ r.competencia }}
+                </p>
+                <p class="small mb-2">
+                    {% if r.formato == 'video' %}
+                        <span class="badge format-video">📹 video</span>
+                    {% elif r.formato == 'juego interactivo' %}
+                        <span class="badge format-juego">🎮 juego</span>
+                    {% elif r.formato == 'ficha' %}
+                        <span class="badge format-ficha">📄 ficha</span>
+                    {% else %}
+                        <span class="badge format-lectura">📖 lectura</span>
+                    {% endif %}
+                    <span class="badge bg-secondary">{{ r.nivel_dificultad }}</span>
+                </p>
+
+                {% if r.explicacion %}
+                <div class="interpretability-box small mb-2">
+                    <i class="bi bi-lightbulb"></i> {{ r.explicacion }}
+                </div>
+                {% endif %}
+
+                <div class="mt-auto">
+                    <a href="{{ r.url }}" target="_blank" class="btn btn-sm btn-open-resource w-100 mb-2">
+                        <i class="bi bi-box-arrow-up-right"></i> Abrir recurso
+                    </a>
+
+                    {% if r.estado == 'asignado' %}
+                    <div class="d-flex gap-1">
+                        <form method="POST" action="{{ url_for('estudiante.completar', recom_id=r.id) }}" class="flex-grow-1">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm btn-success w-100">
+                                <i class="bi bi-check-circle"></i> Completado
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Valorar -->
+                    <form method="POST" action="{{ url_for('estudiante.valorar', recom_id=r.id) }}" class="mt-2">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <small class="text-muted">¿Qué te pareció? (1-5 ⭐)</small>
+                        <div class="d-flex gap-1 align-items-center">
+                            <div class="star-rating flex-grow-1">
+                                {% for i in range(5, 0, -1) %}
+                                <input type="radio" name="valoracion" value="{{ i }}" id="star-est-{{ r.id }}-{{ i }}"
+                                       {{ 'checked' if r.valoracion_estudiante == i }}>
+                                <label for="star-est-{{ r.id }}-{{ i }}">★</label>
+                                {% endfor %}
+                            </div>
+                            <button class="btn btn-sm btn-outline-warning">
+                                <i class="bi bi-star"></i>
+                            </button>
+                        </div>
+                    </form>
+                    {% else %}
+                    <span class="badge bg-success w-100 py-2">
+                        <i class="bi bi-check-circle"></i> ¡Completado!
+                        {% if r.valoracion_estudiante %}
+                            – {{ '⭐' * r.valoracion_estudiante }}
+                        {% endif %}
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center text-muted py-4 mb-4">
+    <i class="bi bi-inbox display-4"></i>
+    <p class="mt-2">Tu docente aún no te ha asignado recursos.</p>
+</div>
+{% endif %}
+
+<!-- Recomendados por el sistema -->
+<h4 class="mb-3"><i class="bi bi-robot text-warning"></i> Recomendados para ti</h4>
+
+{% if recomendados %}
+<div class="row g-3">
+    {% for rec in recomendados %}
+    {% set recurso = rec.recurso %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <h6 class="card-title fw-bold">{{ recurso.titulo }}</h6>
+                <p class="text-muted small mb-1">
+                    {{ recurso.area_curricular }} &bull; {{ recurso.tema }}
+                </p>
+                <p class="small mb-2">
+                    {% if recurso.formato == 'video' %}
+                        <span class="badge format-video">📹 video</span>
+                    {% elif recurso.formato == 'juego interactivo' %}
+                        <span class="badge format-juego">🎮 juego</span>
+                    {% elif recurso.formato == 'ficha' %}
+                        <span class="badge format-ficha">📄 ficha</span>
+                    {% else %}
+                        <span class="badge format-lectura">📖 lectura</span>
+                    {% endif %}
+                    <span class="badge bg-secondary">{{ recurso.nivel_dificultad }}</span>
+                </p>
+
+                <div class="interpretability-box small {{ 'cold-start' if rec.is_cold_start }} mb-2">
+                    <i class="bi bi-lightbulb"></i> {{ rec.explicacion }}
+                </div>
+
+                <div class="mt-auto">
+                    <a href="{{ recurso.url }}" target="_blank" class="btn btn-sm btn-open-resource w-100">
+                        <i class="bi bi-box-arrow-up-right"></i> Abrir recurso
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center text-muted py-4">
+    <i class="bi bi-emoji-smile display-4"></i>
+    <p class="mt-2">No hay recomendaciones adicionales por ahora.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+# Entorno virtual y caché de Python
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Variables de entorno locales
+.env
+
+# Base de datos y modelo generado localmente (se recrean con seed.py)
+database.db
+modelo_rf.joblib

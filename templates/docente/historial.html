@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Historial{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-clock-history"></i> Historial de Recomendaciones</h2>
+
+<!-- Filtros -->
+<div class="card p-3 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small">Estudiante</label>
+            <select name="codigo" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                {% for est in estudiantes %}
+                <option value="{{ est.codigo }}" {{ 'selected' if filter_codigo == est.codigo }}>{{ est.codigo }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Área curricular</label>
+            <select name="area" class="form-select form-select-sm">
+                <option value="">Todas</option>
+                {% for a in areas %}
+                <option value="{{ a }}" {{ 'selected' if filter_area == a }}>{{ a }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Dificultad</label>
+            <select name="dificultad" class="form-select form-select-sm">
+                <option value="">Todas</option>
+                {% for d in dificultades %}
+                <option value="{{ d }}" {{ 'selected' if filter_dificultad == d }}>{{ d }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Estado</label>
+            <select name="estado" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                <option value="asignado" {{ 'selected' if filter_estado == 'asignado' }}>Asignado</option>
+                <option value="completado" {{ 'selected' if filter_estado == 'completado' }}>Completado</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+                <i class="bi bi-funnel"></i> Filtrar
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover bg-white rounded shadow-sm align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Fecha</th>
+                <th>Estudiante</th>
+                <th>Recurso</th>
+                <th>Área</th>
+                <th>Dificultad</th>
+                <th>Estado</th>
+                <th class="text-center">⭐ Docente</th>
+                <th class="text-center">⭐ Estudiante</th>
+                <th class="text-center">Combinado</th>
+                <th>Valorar</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in registros %}
+            <tr>
+                <td><small>{{ r.fecha_creacion[:10] }}</small></td>
+                <td class="fw-bold">{{ r.estudiante_codigo }}</td>
+                <td>
+                    <a href="{{ r.url }}" target="_blank" class="text-decoration-none">
+                        {{ r.titulo[:40] }}{% if r.titulo|length > 40 %}...{% endif %}
+                    </a>
+                </td>
+                <td><small>{{ r.area_curricular }}</small></td>
+                <td><span class="badge bg-secondary">{{ r.nivel_dificultad }}</span></td>
+                <td>
+                    {% if r.estado == 'completado' %}
+                        <span class="badge bg-success">Completado</span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark">Asignado</span>
+                    {% endif %}
+                </td>
+                <td class="text-center">
+                    {% if r.valoracion_docente %}
+                        <span class="text-warning">{{ '★' * r.valoracion_docente }}{{ '☆' * (5 - r.valoracion_docente) }}</span>
+                    {% else %}
+                        <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+                <td class="text-center">
+                    {% if r.valoracion_estudiante %}
+                        <span class="text-warning">{{ '★' * r.valoracion_estudiante }}{{ '☆' * (5 - r.valoracion_estudiante) }}</span>
+                    {% else %}
+                        <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+                <td class="text-center">
+                    {% if r.puntaje_combinado %}
+                        <strong>{{ "%.1f"|format(r.puntaje_combinado) }}</strong>
+                    {% else %}
+                        <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if not r.valoracion_docente %}
+                    <form method="POST" action="{{ url_for('docente.valorar_docente') }}" class="d-flex gap-1">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="recomendacion_id" value="{{ r.id }}">
+                        <select name="valoracion" class="form-select form-select-sm" style="width:70px">
+                            <option value="1">1⭐</option>
+                            <option value="2">2⭐</option>
+                            <option value="3">3⭐</option>
+                            <option value="4" selected>4⭐</option>
+                            <option value="5">5⭐</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-primary"><i class="bi bi-check"></i></button>
+                    </form>
+                    {% else %}
+                        <span class="text-success"><i class="bi bi-check-circle"></i></span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if not registros %}
+<div class="text-center text-muted py-5">
+    <i class="bi bi-inbox display-3"></i>
+    <p class="mt-2">No hay registros con estos filtros.</p>
+</div>
+{% endif %}
+{% endblock %}

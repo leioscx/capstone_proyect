@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Recursos Educativos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-collection"></i> Catálogo de Recursos</h2>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalCrear">
+        <i class="bi bi-plus-circle"></i> Nuevo recurso
+    </button>
+</div>
+
+<!-- Filtros -->
+<div class="card p-3 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small">Área curricular</label>
+            <select name="area" class="form-select form-select-sm">
+                <option value="">Todas</option>
+                {% for a in areas %}
+                <option value="{{ a }}" {{ 'selected' if filter_area == a }}>{{ a }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Formato</label>
+            <select name="formato" class="form-select form-select-sm">
+                <option value="">Todos</option>
+                {% for f in formatos %}
+                <option value="{{ f }}" {{ 'selected' if filter_formato == f }}>{{ f }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Dificultad</label>
+            <select name="dificultad" class="form-select form-select-sm">
+                <option value="">Todas</option>
+                {% for d in dificultades %}
+                <option value="{{ d }}" {{ 'selected' if filter_dificultad == d }}>{{ d }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+                <i class="bi bi-funnel"></i> Filtrar
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover bg-white rounded shadow-sm align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Título</th>
+                <th>Área</th>
+                <th>Competencia</th>
+                <th>Tema</th>
+                <th>Formato</th>
+                <th>Dificultad</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rec in recursos %}
+            <tr>
+                <td>
+                    <a href="{{ rec.url }}" target="_blank" class="text-decoration-none">
+                        {{ rec.titulo }}
+                        <i class="bi bi-box-arrow-up-right small"></i>
+                    </a>
+                </td>
+                <td><small>{{ rec.area_curricular }}</small></td>
+                <td><small>{{ rec.competencia }}</small></td>
+                <td><small>{{ rec.tema }}</small></td>
+                <td>
+                    {% if rec.formato == 'video' %}
+                        <span class="badge format-video">video</span>
+                    {% elif rec.formato == 'juego interactivo' %}
+                        <span class="badge format-juego">juego</span>
+                    {% elif rec.formato == 'ficha' %}
+                        <span class="badge format-ficha">ficha</span>
+                    {% else %}
+                        <span class="badge format-lectura">lectura</span>
+                    {% endif %}
+                </td>
+                <td><span class="badge bg-secondary">{{ rec.nivel_dificultad }}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalEditar{{ rec.id }}">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <form method="POST"
+                          action="{{ url_for('docente.eliminar_recurso', rec_id=rec.id) }}"
+                          class="d-inline"
+                          onsubmit="return confirm('¿Eliminar recurso?')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    </form>
+                </td>
+            </tr>
+
+            <!-- Modal Editar Recurso -->
+            <div class="modal fade" id="modalEditar{{ rec.id }}" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <form method="POST" action="{{ url_for('docente.editar_recurso', rec_id=rec.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Editar recurso</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-2">
+                                    <label class="form-label">Título</label>
+                                    <input type="text" name="titulo" class="form-control" value="{{ rec.titulo }}" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">URL</label>
+                                    <input type="url" name="url" class="form-control" value="{{ rec.url }}" required>
+                                </div>
+                                <div class="row mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label">Área curricular</label>
+                                        <select name="area_curricular" class="form-select">
+                                            {% for a in areas %}
+                                            <option value="{{ a }}" {{ 'selected' if rec.area_curricular == a }}>{{ a }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label">Formato</label>
+                                        <select name="formato" class="form-select">
+                                            {% for f in formatos %}
+                                            <option value="{{ f }}" {{ 'selected' if rec.formato == f }}>{{ f }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Competencia</label>
+                                    <input type="text" name="competencia" class="form-control" value="{{ rec.competencia }}" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Tema</label>
+                                    <input type="text" name="tema" class="form-control" value="{{ rec.tema }}" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label">Nivel de dificultad</label>
+                                    <select name="nivel_dificultad" class="form-select">
+                                        {% for d in dificultades %}
+                                        <option value="{{ d }}" {{ 'selected' if rec.nivel_dificultad == d }}>{{ d }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-primary">Guardar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if not recursos %}
+<div class="text-center text-muted py-5">
+    <i class="bi bi-inbox display-3"></i>
+    <p class="mt-2">No se encontraron recursos con estos filtros.</p>
+</div>
+{% endif %}
+
+<!-- Modal Crear Recurso -->
+<div class="modal fade" id="modalCrear" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('docente.crear_recurso') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Nuevo recurso educativo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label">Título</label>
+                        <input type="text" name="titulo" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">URL externa</label>
+                        <input type="url" name="url" class="form-control" required placeholder="https://...">
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-6">
+                            <label class="form-label">Área curricular</label>
+                            <select name="area_curricular" class="form-select" required>
+                                {% for a in areas %}
+                                <option value="{{ a }}">{{ a }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Formato</label>
+                            <select name="formato" class="form-select" required>
+                                {% for f in formatos %}
+                                <option value="{{ f }}">{{ f }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Competencia</label>
+                        <input type="text" name="competencia" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Tema</label>
+                        <input type="text" name="tema" class="form-control" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Nivel de dificultad</label>
+                        <select name="nivel_dificultad" class="form-select" required>
+                            {% for d in dificultades %}
+                            <option value="{{ d }}">{{ d }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Crear recurso</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

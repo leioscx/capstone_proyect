@@ -1,0 +1,182 @@
+/* ===== Estilos personalizados – Sistema de Recomendación María Reiche ===== */
+
+:root {
+    --mr-primary: #2563eb;
+    --mr-primary-dark: #1d4ed8;
+    --mr-secondary: #059669;
+    --mr-accent: #f59e0b;
+    --mr-bg: #f1f5f9;
+    --mr-card: #ffffff;
+    --mr-text: #1e293b;
+    --mr-muted: #64748b;
+}
+
+body {
+    background-color: var(--mr-bg);
+    color: var(--mr-text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* Navbar */
+.navbar-custom {
+    background: linear-gradient(135deg, var(--mr-primary), var(--mr-primary-dark));
+    box-shadow: 0 2px 8px rgba(0,0,0,.12);
+}
+.navbar-custom .navbar-brand,
+.navbar-custom .nav-link {
+    color: #fff !important;
+}
+.navbar-custom .nav-link:hover {
+    color: #e2e8f0 !important;
+}
+.navbar-custom .nav-link.active {
+    font-weight: 600;
+    border-bottom: 2px solid #fff;
+}
+
+/* Cards */
+.card {
+    border: none;
+    border-radius: .75rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    transition: transform .15s, box-shadow .15s;
+}
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,.1);
+}
+
+/* Stat cards */
+.stat-card {
+    border-left: 4px solid var(--mr-primary);
+}
+.stat-card .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--mr-primary);
+}
+.stat-card .stat-label {
+    color: var(--mr-muted);
+    font-size: .9rem;
+}
+.stat-card.green  { border-left-color: var(--mr-secondary); }
+.stat-card.green .stat-value { color: var(--mr-secondary); }
+.stat-card.amber  { border-left-color: var(--mr-accent); }
+.stat-card.amber .stat-value { color: var(--mr-accent); }
+.stat-card.purple { border-left-color: #7c3aed; }
+.stat-card.purple .stat-value { color: #7c3aed; }
+
+/* Interpretability box */
+.interpretability-box {
+    background: #eff6ff;
+    border-left: 4px solid var(--mr-primary);
+    border-radius: .5rem;
+    padding: .75rem 1rem;
+    font-size: .88rem;
+    color: #1e40af;
+    margin-top: .5rem;
+}
+.interpretability-box.cold-start {
+    background: #fef3c7;
+    border-left-color: var(--mr-accent);
+    color: #92400e;
+}
+
+/* Star rating */
+.star-rating {
+    display: inline-flex;
+    direction: rtl;
+    gap: .1rem;
+}
+.star-rating input {
+    display: none;
+}
+.star-rating label {
+    font-size: 1.5rem;
+    color: #d1d5db;
+    cursor: pointer;
+    transition: color .15s;
+}
+.star-rating label:hover,
+.star-rating label:hover ~ label,
+.star-rating input:checked ~ label {
+    color: #f59e0b;
+}
+
+/* Badge de nivel */
+.badge-ad { background-color: #059669; }
+.badge-a  { background-color: #2563eb; }
+.badge-b  { background-color: #f59e0b; color: #1e293b; }
+.badge-c  { background-color: #dc2626; }
+
+/* Cold start badge */
+.badge-cold {
+    background-color: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+}
+
+/* Progress bars */
+.progress {
+    height: 1.5rem;
+    border-radius: .5rem;
+    background-color: #e2e8f0;
+}
+.progress-bar {
+    border-radius: .5rem;
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+/* Login card */
+.login-card {
+    max-width: 420px;
+    margin: 8vh auto;
+}
+
+/* Footer */
+.footer-custom {
+    background-color: #1e293b;
+    color: #94a3b8;
+    padding: 1rem 0;
+    font-size: .85rem;
+}
+
+/* Resource link btn */
+.btn-open-resource {
+    background-color: var(--mr-secondary);
+    border: none;
+    color: white;
+}
+.btn-open-resource:hover {
+    background-color: #047857;
+    color: white;
+}
+
+/* Formato badges */
+.format-video { background-color: #ef4444; }
+.format-juego { background-color: #8b5cf6; }
+.format-ficha { background-color: #06b6d4; }
+.format-lectura { background-color: #10b981; }
+
+/* Welcome section for students */
+.welcome-section {
+    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+    color: white;
+    border-radius: 1rem;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+}
+.welcome-section h2 {
+    font-weight: 700;
+}
+
+/* Responsive fixes */
+@media (max-width: 768px) {
+    .stat-card .stat-value {
+        font-size: 1.5rem;
+    }
+    .welcome-section {
+        padding: 1.25rem;
+    }
+}

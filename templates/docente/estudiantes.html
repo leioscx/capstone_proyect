@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Estudiantes{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-people"></i> Estudiantes de 6.° Grado</h2>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalCrear">
+        <i class="bi bi-plus-circle"></i> Registrar estudiante
+    </button>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle bg-white rounded shadow-sm">
+        <thead class="table-light">
+            <tr>
+                <th>Código</th>
+                <th>Ritmo</th>
+                {% for area in areas %}
+                <th class="text-center" title="{{ area }}">
+                    {{ area[:3] }}.
+                </th>
+                {% endfor %}
+                <th class="text-center">Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in estudiantes %}
+            {% set est = item.estudiante %}
+            <tr>
+                <td class="fw-bold">{{ est.codigo }}</td>
+                <td>
+                    <span class="badge bg-info text-dark">{{ est.ritmo_aprendizaje or 'moderado' }}</span>
+                </td>
+                {% for area in areas %}
+                <td class="text-center">
+                    {% set nivel = item.desempeno.get(area, '-') %}
+                    {% if nivel == 'AD' %}
+                        <span class="badge badge-ad">AD</span>
+                    {% elif nivel == 'A' %}
+                        <span class="badge badge-a">A</span>
+                    {% elif nivel == 'B' %}
+                        <span class="badge badge-b">B</span>
+                    {% elif nivel == 'C' %}
+                        <span class="badge badge-c">C</span>
+                    {% else %}
+                        <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+                {% endfor %}
+                <td class="text-center">
+                    {% if item.cold_start %}
+                        <span class="badge badge-cold"><i class="bi bi-snow"></i> Cold Start</span>
+                    {% else %}
+                        <span class="badge bg-success">Activo</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalEditar{{ est.id }}">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <form method="POST"
+                          action="{{ url_for('docente.eliminar_estudiante', est_id=est.id) }}"
+                          class="d-inline"
+                          onsubmit="return confirm('¿Eliminar estudiante {{ est.codigo }}?')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    </form>
+                </td>
+            </tr>
+
+            <!-- Modal Editar -->
+            <div class="modal fade" id="modalEditar{{ est.id }}" tabindex="-1">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <form method="POST" action="{{ url_for('docente.editar_estudiante', est_id=est.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Editar {{ est.codigo }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Ritmo de aprendizaje</label>
+                                        <select name="ritmo_aprendizaje" class="form-select">
+                                            {% for r in ritmos %}
+                                            <option value="{{ r }}" {{ 'selected' if est.ritmo_aprendizaje == r }}>{{ r }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Necesidades de aprendizaje</label>
+                                        <input type="text" name="necesidades_aprendizaje"
+                                               class="form-control"
+                                               value="{{ est.necesidades_aprendizaje or '' }}">
+                                    </div>
+                                </div>
+                                <h6 class="fw-bold">Nivel de logro por área</h6>
+                                <div class="row g-2">
+                                    {% for area in areas %}
+                                    <div class="col-md-4">
+                                        <label class="form-label small">{{ area }}</label>
+                                        <select name="nivel_{{ area }}" class="form-select form-select-sm">
+                                            {% for n in escalas %}
+                                            <option value="{{ n }}" {{ 'selected' if item.desempeno.get(area) == n }}>{{ n }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal Crear -->
+<div class="modal fade" id="modalCrear" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('docente.crear_estudiante') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-person-plus"></i> Registrar nuevo estudiante</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Código (ej: EST-016)</label>
+                            <input type="text" name="codigo" class="form-control"
+                                   required pattern="EST-\d{3}" placeholder="EST-016">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Ritmo de aprendizaje</label>
+                            <select name="ritmo_aprendizaje" class="form-select">
+                                {% for r in ritmos %}
+                                <option value="{{ r }}" {{ 'selected' if r == 'moderado' }}>{{ r }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Necesidades</label>
+                            <input type="text" name="necesidades_aprendizaje" class="form-control">
+                        </div>
+                    </div>
+                    <h6 class="fw-bold">Nivel de logro por área</h6>
+                    <div class="row g-2">
+                        {% for area in areas %}
+                        <div class="col-md-4">
+                            <label class="form-label small">{{ area }}</label>
+                            <select name="nivel_{{ area }}" class="form-select form-select-sm">
+                                {% for n in escalas %}
+                                <option value="{{ n }}" {{ 'selected' if n == 'B' }}>{{ n }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

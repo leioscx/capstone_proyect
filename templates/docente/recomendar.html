@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Recomendar Recursos{% endblock %}
+
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-stars"></i> Recomendación de Recursos</h2>
+
+<!-- Selector de estudiante y área -->
+<div class="card p-3 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label">Estudiante</label>
+            <select name="estudiante_id" class="form-select" required>
+                <option value="">Seleccionar estudiante...</option>
+                {% for est in estudiantes %}
+                <option value="{{ est.id }}" {{ 'selected' if selected_estudiante == est.id }}>
+                    {{ est.codigo }} ({{ est.ritmo_aprendizaje or 'moderado' }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Área curricular</label>
+            <select name="area" class="form-select">
+                <option value="">Todas las áreas</option>
+                {% for a in areas %}
+                <option value="{{ a }}" {{ 'selected' if selected_area == a }}>{{ a }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-search"></i> Generar recomendaciones
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Resultados -->
+{% if recomendaciones %}
+<p class="text-muted mb-3">
+    Se encontraron <strong>{{ recomendaciones|length }}</strong> recursos recomendados.
+</p>
+
+{% for rec in recomendaciones %}
+{% set recurso = rec.recurso %}
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+            <div class="flex-grow-1">
+                <h5 class="card-title mb-1">
+                    {{ recurso.titulo }}
+                    {% if recurso.formato == 'video' %}
+                        <span class="badge format-video">video</span>
+                    {% elif recurso.formato == 'juego interactivo' %}
+                        <span class="badge format-juego">juego</span>
+                    {% elif recurso.formato == 'ficha' %}
+                        <span class="badge format-ficha">ficha</span>
+                    {% else %}
+                        <span class="badge format-lectura">lectura</span>
+                    {% endif %}
+                    <span class="badge bg-secondary">{{ recurso.nivel_dificultad }}</span>
+                </h5>
+                <p class="text-muted mb-1">
+                    <strong>{{ recurso.area_curricular }}</strong> &bull;
+                    {{ recurso.competencia }} &bull;
+                    {{ recurso.tema }}
+                </p>
+                <a href="{{ recurso.url }}" target="_blank" class="btn btn-sm btn-open-resource mt-1">
+                    <i class="bi bi-box-arrow-up-right"></i> Abrir recurso
+                </a>
+
+                <!-- Caja de interpretabilidad -->
+                <div class="interpretability-box {{ 'cold-start' if rec.is_cold_start }}">
+                    <i class="bi bi-lightbulb"></i> {{ rec.explicacion }}
+                </div>
+            </div>
+
+            <!-- Columna derecha: asignar + valorar -->
+            <div class="ms-3 text-end" style="min-width: 180px">
+                {% if rec.ya_asignado %}
+                    <span class="badge bg-success mb-2 d-block">
+                        <i class="bi bi-check-circle"></i> Ya asignado
+                    </span>
+                {% else %}
+                    <form method="POST" action="{{ url_for('docente.asignar') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="estudiante_id" value="{{ selected_estudiante }}">
+                        <input type="hidden" name="recurso_id" value="{{ recurso.id }}">
+                        <input type="hidden" name="explicacion" value="{{ rec.explicacion }}">
+
+                        <div class="mb-2">
+                            <small class="text-muted">Pertinencia (1-5 ⭐)</small>
+                            <div class="star-rating">
+                                {% for i in range(5, 0, -1) %}
+                                <input type="radio" name="valoracion" value="{{ i }}" id="star-{{ recurso.id }}-{{ i }}">
+                                <label for="star-{{ recurso.id }}-{{ i }}">★</label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-sm btn-primary">
+                            <i class="bi bi-send"></i> Asignar
+                        </button>
+                    </form>
+                {% endif %}
+                <div class="mt-2">
+                    <small class="text-muted">
+                        Score: {{ "%.0f"|format(rec.score_ml * 100) }}%
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% elif selected_estudiante %}
+<div class="text-center text-muted py-5">
+    <i class="bi bi-emoji-neutral display-3"></i>
+    <p class="mt-2">No se encontraron recomendaciones para este perfil y filtro.</p>
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+    <i class="bi bi-arrow-up-circle display-3"></i>
+    <p class="mt-2">Selecciona un estudiante para generar recomendaciones.</p>
+</div>
+{% endif %}
+{% endblock %}
